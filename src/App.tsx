@@ -298,7 +298,7 @@ function App() {
     }
   }
 
-  return (
+  return <>
     <div className="app-shell">
       <aside className="side-rail">
         <div className="brand-lockup">
@@ -340,7 +340,8 @@ function App() {
       </main>
       {toast && <div className="toast" role="status"><Icon name="check" size={16} /> {toast}</div>}
     </div>
-  );
+    {view === "investigation" && investigationReport && <PrintableReport dataset={dataset} report={investigationReport} reportDate={investigationReportDate} inferenceMode={inferenceMode} />}
+  </>;
 }
 
 function NavItem({ icon, label, count, active, onClick }: { icon: string; label: string; count?: number; active?: boolean; onClick: () => void }) {
@@ -498,7 +499,7 @@ function ReportPreview({ dataset, report, reportDate, inferenceMode, status, onS
     return <div className="panel report-panel report-empty"><div className="panel-heading"><div><p className="eyebrow">Investigation report</p><h2>Investigation report</h2></div><span className="report-status">{status === "error" ? "Needs attention" : status === "incomplete" ? "Incomplete" : status === "idle" ? "Not started" : "In progress"}</span></div><div className="report-wait"><span className="summary-mark"><Icon name={status === "error" || status === "incomplete" ? "alert" : "clock"} size={18} /></span><div><strong>{status === "error" ? "The run did not produce a complete report." : status === "incomplete" ? "The available findings are incomplete." : "Your report will explain the financial problems found, their possible causes, supporting records and recommended actions."}</strong><p>{status === "idle" ? "Start an investigation using the current dataset." : "Financial amounts come from deterministic calculations, not model arithmetic."}</p></div></div><div className="report-footer"><span><Icon name="file" size={14} /> {dataset.documents.length} record types available</span>{status === "idle" ? <button className="text-button" onClick={onStart}>Start investigation <Icon name="arrow" size={15} /></button> : status === "error" ? <button className="text-button" onClick={onReset}>Clear investigation <Icon name="refresh" size={15} /></button> : null}</div></div>;
   }
 
-  return <><div className="panel report-panel report-screen"><div className="panel-heading"><div><p className="eyebrow">Investigation report</p><h2>Investigation report</h2></div><div className="report-heading-actions"><span className="report-status">{report.status === "incomplete" ? "Incomplete — retry" : "Source-linked"}</span><button className="secondary-button report-export-button" type="button" onClick={() => window.print()}><Icon name="file" size={15} /> Export report</button></div></div><div className="report-summary"><span className="summary-mark"><Icon name={report.status === "incomplete" || !report.identifiedProblems[0]?.startsWith("No confirmed") ? "alert" : "check"} size={18} /></span><div><strong>{report.executiveSummary}</strong><p>{report.status === "incomplete" ? `${report.evidenceConfidence} Available findings are preserved; run again to complete the review.` : report.evidenceConfidence}</p></div></div><ReportContributors findings={report.findings} /><div className="report-sections">{report.problems.length > 0 ? <div className="problem-list">{report.problems.map((problem) => <ReportProblem problem={problem} key={problem.title} />)}</div> : <ReportQuestion title="What happened?" items={report.identifiedProblems} tone="confirmed" />}</div><div className="report-footer"><span><Icon name="file" size={14} /> {report.problems.length} consolidated problems · record IDs included</span><button className="text-button" onClick={onStart}>Run again <Icon name="refresh" size={15} /></button></div></div><PrintableReport dataset={dataset} report={report} reportDate={reportDate} inferenceMode={inferenceMode} /></>;
+  return <div className="panel report-panel report-screen"><div className="panel-heading"><div><p className="eyebrow">Investigation report</p><h2>Investigation report</h2></div><div className="report-heading-actions"><span className="report-status">{report.status === "incomplete" ? "Incomplete — retry" : "Source-linked"}</span><button className="secondary-button report-export-button" type="button" onClick={() => window.print()}><Icon name="file" size={15} /> Export report</button></div></div><div className="report-summary"><span className="summary-mark"><Icon name={report.status === "incomplete" || !report.identifiedProblems[0]?.startsWith("No confirmed") ? "alert" : "check"} size={18} /></span><div><strong>{report.executiveSummary}</strong><p>{report.status === "incomplete" ? `${report.evidenceConfidence} Available findings are preserved; run again to complete the review.` : report.evidenceConfidence}</p></div></div><ReportContributors findings={report.findings} /><div className="report-sections">{report.problems.length > 0 ? <div className="problem-list">{report.problems.map((problem) => <ReportProblem problem={problem} key={problem.title} />)}</div> : <ReportQuestion title="What happened?" items={report.identifiedProblems} tone="confirmed" />}</div><div className="report-footer"><span><Icon name="file" size={14} /> {report.problems.length} consolidated problems · record IDs included</span><button className="text-button" onClick={onStart}>Run again <Icon name="refresh" size={15} /></button></div></div>;
 }
 
 function formatReportDate(value: string | null): string {

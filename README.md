@@ -17,7 +17,7 @@ Powered by [Mozaik](https://docs.jigjoy.ai/docs/installation), the application g
 | Evidence | Synthetic records covering 14 days, from 2026-11-03 to 2026-11-16 |
 | Investigation team | Sophie, Alex and Adam, running through Mozaik 6.0.0 |
 | Output | Findings separated into confirmed facts, measured discrepancies, possible exposure and unknowns |
-| Live demo | Not published in this repository yet |
+| Live demo | [qsr.penipex.com](https://qsr.penipex.com/) — choose Offline demo mode for a reproducible run |
 
 > All records in the application are synthetic. The application is a finance-investigation prototype, not a claim about any real restaurant.
 
@@ -123,7 +123,9 @@ Together, they establish a clearer picture than any investigator could achieve a
 
 The Overview screen presents the active scenario, the 14-day date range and a financial summary for recorded revenue, purchase costs, documented waste and unexplained stock value. It also introduces the investigation team and provides the main Start investigation action.
 
-<!-- Screenshot slot: capture the Overview screen with the financial summary and investigator cards after the final acceptance audit. Do not add an image path until the screenshot is committed. -->
+![Overview dashboard showing the active QSR scenario, financial summary and investigation team](docs/screenshots/01-overview.png)
+
+*Overview: the owner sees the active synthetic case, financial summary and three investigators before starting a run.*
 
 ### 2. Business records
 
@@ -159,7 +161,9 @@ The records workspace includes a scenario selector and a Simulate scenario actio
 
 Simulation replaces the active in-memory dataset with another coherent synthetic dataset. It does not modify the application source data.
 
-<!-- Screenshot slot: capture Business records with the scenario selector and source-ID table after the final acceptance audit. -->
+![Business records workspace with scenario controls, source IDs and editable synthetic records](docs/screenshots/02-business-records.png)
+
+*Business records: the judge can switch scenarios, inspect source IDs and open an individual record for editing.*
 
 ### 4. Live agent collaboration
 
@@ -175,7 +179,9 @@ The Investigation screen shows:
 
 The first pass is independent. After findings are published, the runtime sends evidence to peers for a bounded review loop. Each investigator can revise its conclusion before the structured report is assembled.
 
-<!-- Screenshot slot: capture the Investigation screen while peer-review events are streaming after the final acceptance audit. -->
+![Completed offline investigation showing three investigators, revised findings and the collaboration map](docs/screenshots/03-live-collaboration.png)
+
+*Live collaboration: captured from the deployed offline demo after the three Mozaik agents exchanged evidence and revised their findings.*
 
 ### 5. Financial investigation report
 
@@ -193,7 +199,9 @@ Reports can be complete or incomplete. If a temporary live-provider failure inte
 
 Use **Export report** on an available report to open the browser's native print dialog. The print view is a dedicated A4-friendly report containing the restaurant, investigation date, reviewed period, status, inference mode, existing financial summaries, detailed findings, source references, investigator attribution, synthetic-data notice and financial-advice disclaimer. Navigation, activity feed, controls and dashboard-only content are excluded. Export reads the existing results only; it does not run another inference or add new calculations.
 
-<!-- Screenshot slot: capture a completed source-linked report with the synthetic-record notice visible after the final acceptance audit. -->
+![Source-linked financial investigation report with findings, evidence and export control](docs/screenshots/04-financial-report.png)
+
+*Financial report: the result keeps source-backed findings, measured discrepancies, possible exposure and unknowns separate, with native PDF export available.*
 
 [Back to top](#qsr-financial-loss-investigator)
 
@@ -233,7 +241,7 @@ Offline mode uses deterministic local responses so the same Mozaik lifecycle can
 
 ## Try the demo
 
-The fastest judge path is to start in offline mode. It uses the real Mozaik runtime with deterministic local responses and does not require an API key.
+The fastest judge path is to open the [live demo](https://qsr.penipex.com/) and start in Offline demo mode. It uses the real Mozaik runtime with deterministic local responses and does not require an API key. The four screenshots above are captured from the deployed application.
 
 1. Follow the [Getting started](#getting-started) instructions and set `MOCK_INFERENCE=true` in `.env`.
 2. Open the Vite URL and choose **Business records**.
@@ -517,7 +525,7 @@ The HTTP server rejects starts when two investigations are already active, when 
 
 ## Verified OVH deployment
 
-The deployed application is available at [qsr.penipex.com](https://qsr.penipex.com/). This deployment was verified on 27 November 2026 using the pushed application commit `35f03ac`:
+The deployed application is available at [qsr.penipex.com](https://qsr.penipex.com/). This deployment was verified on 27 November 2026. The single live-provider measurement below was recorded before the final documentation and branding pass; the final deployed build also includes the committed screenshots, social preview, favicon and print-layout fix:
 
 - HTTPS frontend, JavaScript assets and `/api/health` returned successfully.
 - A public offline run produced a complete SSE stream, `report.ready`, `investigation.completed`, and all three investigator findings.
@@ -525,7 +533,7 @@ The deployed application is available at [qsr.penipex.com](https://qsr.penipex.c
 - The service stayed within its 300 MB memory-high and 384 MB memory-max ceilings; the observed live cgroup peak was approximately 153 MB.
 - The origin certificate is managed by Let’s Encrypt, and the app-specific Nginx proxy disables SSE buffering with long read/send timeouts.
 
-Deployment limitations: the daily live-investigation counter is in memory and resets after a service restart; the application rate limiter is also process-local, with Nginx and the provider quota providing additional controls. The app intentionally has no authentication or database in this deployment scope. Cloudflare should remain configured for Full (strict) origin validation. No browser visual test is claimed here. `npm audit --omit=dev` still reports the existing Vite/esbuild advisories; a breaking Vite upgrade was not included in this deployment.
+Deployment limitations: the daily live-investigation counter is in memory and resets after a service restart; the application rate limiter is also process-local, with Nginx and the provider quota providing additional controls. The app intentionally has no authentication or database in this deployment scope. Cloudflare should remain configured for Full (strict) origin validation. `npm audit --omit=dev` still reports the existing Vite/esbuild advisories; a breaking Vite upgrade was not included in this deployment.
 
 ## Reliability and verification
 
@@ -583,9 +591,9 @@ The official finance track and rules links are included in the README and resolv
 | Incomplete evidence | Missing payment fields must not become confirmed cash loss. | Removing `paidQty` and `invoicedQty` from `PO-1110` kept confirmed procurement loss at ₦0 and produced “no cash loss is confirmed.” | PASS |
 | Source-ID integrity and deduplication | Calculated IDs exist in the active dataset; repeated financial amounts are not duplicated in the consolidated report. | All scenario calculation IDs resolved; report financial-impact keys were unique. | PASS |
 | Offline HTTP/SSE walkthrough | Health, POST, streamed activity, peer review and terminal report complete without an API key. | Clean local server returned health 200, POST 202, and a complete event stream with concurrent starts, peer questions, revisions and report completion. | PASS |
-| Report export implementation | Available reports expose native `window.print()` export and a dedicated print-only A4 stylesheet that hides navigation, controls, activity and dashboard content while preserving report fields. | Source inspection confirms the button, report timestamp, metadata, summaries, findings, source references, attribution, synthetic-data notice, disclaimer and incomplete status handling. No extra inference or calculations are called by export. | PASS — source verified; print preview pending |
+| Report export implementation | Available reports expose native `window.print()` export and a dedicated print-only A4 stylesheet that hides navigation, controls, activity and dashboard content while preserving report fields. | Chromium print-to-PDF produced a 5-page A4 report with no blank trailing pages; the output includes the report metadata, findings, source references, attribution, synthetic-data notice and disclaimer. No extra inference or calculations are called by export. | PASS |
 | Retry UI, failure recovery, heartbeat under a long wait and duplicate tool-call behavior | Browser-visible temporary failure/retry/recovery behavior is verified end to end. | Code paths and retry tests exist; browser-level and provider-failure recovery were not exercised end to end. | NOT TESTED |
-| Browser acceptance path | Overview → records → scenario → investigation → report → source record, responsive layout, console and accessibility behavior pass in a browser. | No browser automation or browser inspection capability was available in this workspace. | NOT TESTED |
+| Browser acceptance path | Overview → records → scenario → investigation → report → source record, responsive layout, console and accessibility behavior pass in a browser. | Chrome verified the production title/favicon, Overview → Business records, scenario simulation toast, edit-record modal, completed report/export, and a 390px viewport with no horizontal overflow. Console, screen-reader and provider-failure recovery paths remain untested. | PASS with scoped caveats |
 | Internal links and local assets | README anchors and referenced local assets resolve. | Anchor targets were checked against headings; `public/avatars/*`, Geist fonts and production-served `/avatars/*` and `/fonts/*` loaded successfully. | PASS |
 | External references | Official rules, finance track, Mozaik docs, Gemini docs and the two real-world articles resolve. | All referenced URLs opened successfully during the audit. | PASS |
 
@@ -627,7 +635,7 @@ The UI’s collaboration map derives sender/receiver signals from streamed `ques
 
 ### E. Browser and usability audit
 
-Browser automation was unavailable, so this section is not a browser pass. Source and HTTP inspection found responsive breakpoints for desktop, tablet and mobile, `prefers-reduced-motion` rules, accessible labels for the primary controls and collaboration map, local fonts, and local SVG avatars. The source now invalidates stale reports on scenario changes, resets and edits, and guards against concurrent duplicate starts. The export button uses native `window.print()` and `src/print.css` defines A4 sizing, print-only content, page-break controls and the report disclaimer. Console errors, pixel-level layout, screen-reader behavior, browser print preview and the complete first-time-owner browser journey remain NOT TESTED.
+A production Chrome pass verified the branded title and favicon, the Overview → Business records → scenario simulation → edit modal path, the completed offline investigation/report path, the visible export control, and a 390px responsive viewport with no horizontal overflow. The screenshots in `docs/screenshots/` were captured from the deployed UI at a 1440px viewport; local Geist fonts and investigator avatars rendered successfully. The generated A4 PDF had five content pages and no blank trailing pages. Browser-native print-preview UI, screen-reader behavior, console-error review and provider-failure recovery were not exercised end to end.
 
 ### F. Fresh installation and reproducibility
 
@@ -645,23 +653,14 @@ No key values or personal/customer/account data were found in the public source 
 
 The principal deployment risk is intentional prototype scope: the API has no authentication or authorization, and the investigation endpoint accepts public requests. An unrestricted live deployment could exhaust the configured Gemini or OpenAI quota. The smallest practical mitigation without adding infrastructure is to publish/use the offline demo for judging and keep live-provider deployment private or protected externally; do not expose the configured live endpoint publicly.
 
-### H. Provisional hackathon score — 90/100
+### H. Internal readiness note — not an official competition result
 
-| Official criterion | Score | Evidence and deduction |
-| --- | ---: | --- |
-| Useful finance problem | **27/30** | Concrete QSR owner problem, emotionally clear product narrative, eight deterministic scenarios and source-linked actions. Deduction: one fictional outlet, 14-day synthetic window and no real-system integrations. |
-| Multi-agent design on Mozaik | **29/30** | Three distinct agents, real concurrent Mozaik loops, shared state, runtime messages, peer cross-checks, measured overlap and final findings preserved. Deduction: one bounded review round and no persistent multi-run collaboration history. |
-| Functional and reproducible implementation | **20/25** | Clean install, lockfile, offline no-key path, build, tests, API/SSE and configurable dev port pass. Deduction: browser acceptance, deployment and screenshots were not tested/included; data is in memory. |
-| Financial data integrity, source references and no invented figures | **14/15** | Deterministic calculations, source IDs, conservative classifications, verified shortfall/margin figures and no invented records. Deduction: incomplete evidence and latest-cost valuation still require owner reconciliation; this is not an accounting system. |
-
-This is an evidence-based provisional score, not an official judging result. NOT TESTED browser items were not awarded points as if they passed.
+This README records implementation evidence and tested behavior only. It does not assign a competition score or predict a judging outcome. The browser caveats above are intentionally explicit; no untested provider-failure, screen-reader or console path is described as passing.
 
 ### I. Remaining limitations
 
-- No browser automation was available for this audit; console, visual layout and full UI acceptance remain unverified.
-- No deployment URL or committed screenshots are included.
 - The app has no authentication, authorization, database, persistent report store, audit log or multi-user workspace. Report export is browser-native print-to-PDF only; there is no report history or external storage.
-- Browser print preview and PDF visual output were not available for verification in this audit; the source-level export path is verified and this remains a submission disclosure.
+- Browser-native print-preview UI, screen-reader behavior, console review and provider-failure recovery were not exercised end to end.
 - The live endpoint is not safe to expose without external access control and quota protection.
 - The Vite/esbuild dependency advisory remains unresolved because the available force fix is a breaking upgrade.
 - The data is synthetic, one-outlet, 14-day evidence. A discrepancy does not establish theft, intent, employee responsibility or supplier fault.
@@ -669,7 +668,7 @@ This is an evidence-based provisional score, not an official judging result. NOT
 
 ### J. Final verdict — READY TO SUBMIT
 
-The audit found and fixed two critical user-journey defects: stale reports could survive an active-dataset change, and duplicate investigations could be started while a run was already in flight. It also corrected the Vite custom-port proxy, preserved the three agents’ final findings in the structured report and added a source-verified native print-to-PDF export. Automated, offline, clean-install and one live Gemini evidence path now pass. Submit with the offline demo as the reproducible judge path, disclose that browser acceptance and print-preview visuals were not tested, and do not publish the live provider endpoint without external access control.
+The audit found and fixed two critical user-journey defects: stale reports could survive an active-dataset change, and duplicate investigations could be started while a run was already in flight. It also corrected the Vite custom-port proxy, preserved the three agents’ final findings in the structured report, fixed blank trailing pages in native print-to-PDF output and completed the branded deployment package. Automated, offline, clean-install, Chromium and one live Gemini evidence path now pass. Submit with the offline demo as the reproducible judge path, disclose the scoped browser caveats above, and do not publish the live provider endpoint without external access control.
 
 ---
 
@@ -698,7 +697,6 @@ This section describes implementation evidence. It does not assign or imply an o
 - A publicly exposed live-provider endpoint could consume provider quota because this prototype has no authentication or authorization; use the offline mode for public judging or protect the endpoint externally.
 - The current Vite/esbuild dependency chain has unresolved `npm audit` findings; the available force fix would be a breaking Vite upgrade.
 - The application does not provide accounting, legal, employment or investment advice.
-- No deployment URL or committed application screenshots are included yet.
 
 [Back to top](#qsr-financial-loss-investigator)
 
