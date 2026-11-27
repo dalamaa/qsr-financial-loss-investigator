@@ -515,6 +515,18 @@ The HTTP server rejects starts when two investigations are already active, when 
 
 [Back to top](#qsr-financial-loss-investigator)
 
+## Verified OVH deployment
+
+The deployed application is available at [qsr.penipex.com](https://qsr.penipex.com/). This deployment was verified on 27 November 2026 using the pushed application commit `35f03ac`:
+
+- HTTPS frontend, JavaScript assets and `/api/health` returned successfully.
+- A public offline run produced a complete SSE stream, `report.ready`, `investigation.completed`, and all three investigator findings.
+- One genuine Gemini run completed in 74.2 seconds with 27 SSE events, a complete report containing all three findings, no retries and no provider error.
+- The service stayed within its 300 MB memory-high and 384 MB memory-max ceilings; the observed live cgroup peak was approximately 153 MB.
+- The origin certificate is managed by Let’s Encrypt, and the app-specific Nginx proxy disables SSE buffering with long read/send timeouts.
+
+Deployment limitations: the daily live-investigation counter is in memory and resets after a service restart; the application rate limiter is also process-local, with Nginx and the provider quota providing additional controls. The app intentionally has no authentication or database in this deployment scope. Cloudflare should remain configured for Full (strict) origin validation. No browser visual test is claimed here. `npm audit --omit=dev` still reports the existing Vite/esbuild advisories; a breaking Vite upgrade was not included in this deployment.
+
 ## Reliability and verification
 
 The reliability behavior implemented in the server includes:
