@@ -460,9 +460,15 @@ Copy `.env.example` to `.env`. Keep credentials in `.env`; never commit them.
 | `MOZAIK_MODEL` | Optional OpenAI model name supported by the installed Mozaik package. Defaults to `gpt-5.4-mini`. |
 | `GEMINI_API_KEY` | Required when `INFERENCE_PROVIDER=gemini`. |
 | `GEMINI_MODEL` | Optional Gemini model name. Defaults to `gemini-3.5-flash-lite`. It must be supported by the installed Mozaik package and support function calling. |
-| `GEMINI_RPM_LIMIT` | Optional local request pacing limit. Defaults to 3 requests per minute and is shared by concurrent Gemini agents in the server process. |
+| `GEMINI_RPM_LIMIT` | Optional local request pacing limit. Defaults to 12 requests per minute and is shared by concurrent Gemini agents in the server process. Keep it at or below the active Google AI Studio limit. |
 | `MOCK_INFERENCE` | Set to `true` for offline mode. It takes precedence over provider settings and API keys. |
 | `PORT` | Optional API server port. Defaults to `8787`. |
+| `HOST` | Optional bind host. Defaults to `localhost`; use `127.0.0.1` behind the VPS reverse proxy. |
+| `ALLOWED_ORIGIN` | Optional exact browser origin allowed for cross-origin API and SSE calls. Same-origin production does not need this. |
+| `MAX_ACTIVE_INVESTIGATIONS` | Maximum simultaneous investigations. Defaults to 2 and is checked before inference starts. |
+| `INVESTIGATION_RATE_LIMIT_PER_MINUTE` | Maximum accepted investigation starts per server process per minute. Defaults to 2. |
+| `DAILY_LIVE_INVESTIGATION_BUDGET` | Maximum accepted live investigations per UTC day. Defaults to 10; the in-memory counter resets when the process restarts. |
+| `INVESTIGATION_RETENTION_MINUTES` | How long completed or failed runs remain available for report/SSE retrieval. Active runs are never removed. Defaults to 15 minutes. |
 
 For a zero-cost offline run:
 
@@ -504,6 +510,8 @@ Offline mode demonstrates runtime and collaboration behavior. It is not an evalu
 ### Provider behavior
 
 The selected live provider is used directly. A missing key, unsupported model, exhausted daily quota or other permanent provider error ends the investigation; the server does not silently switch to a different provider. When temporary retries are exhausted, available evidence is preserved in an incomplete report and the UI offers Run again.
+
+The HTTP server rejects starts when two investigations are already active, when the start-rate limit is exceeded, or when the live daily budget is exhausted. These checks run before Mozaik or provider inference. Completed and failed runs are retained briefly so the full report can be fetched, then cleaned up; active runs are not cleaned up.
 
 [Back to top](#qsr-financial-loss-investigator)
 

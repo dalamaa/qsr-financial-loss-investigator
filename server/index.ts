@@ -5,16 +5,45 @@ import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import "dotenv/config";
 import { createInvestigationRun, type InvestigationRun } from "./investigation";
+import { InvestigationAdmission } from "./limits";
+import { scheduleRunCleanup } from "./run-retention";
 import type { Dataset, InvestigationEvent } from "../src/types";
 
 const port = Number(process.env.PORT ?? 8787);
+const host = process.env.HOST ?? "localhost";
 const projectRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const staticRoot = join(projectRoot, "dist");
 const runs = new Map<string, InvestigationRun>();
+const retentionMinutes = boundedInteger(process.env.INVESTIGATION_RETENTION_MINUTES, 15, 1, 1_440);
+const admission = new InvestigationAdmission({
+  maxActive: boundedInteger(process.env.MAX_ACTIVE_INVESTIGATIONS, 2, 1, 10),
+  startsPerMinute: boundedInteger(process.env.INVESTIGATION_RATE_LIMIT_PER_MINUTE, 2, 1, 60),
+  dailyLiveBudget: boundedInteger(process.env.DAILY_LIVE_INVESTIGATION_BUDGET, 10, 1, 10_000),
+});
+const terminalEventTypes = new Set(["investigation.completed", "investigation.incomplete", "investigation.error"]);
 
-function json(response: ServerResponse, status: number, value: unknown) {
-  response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+function boundedInteger(value: string | undefined, fallback: number, minimum: number, maximum: number): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= minimum && parsed <= maximum ? parsed : fallback;
+}
+
+function json(response: ServerResponse, status: number, value: unknown, headers: Record<string, string> = {}) {
+  response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers });
   response.end(JSON.stringify(value));
+}
+
+function corsHeaders(request: IncomingMessage): Record<string, string> {
+  const origin = request.headers.origin;
+  if (!origin) return {};
+  const configuredOrigin = process.env.ALLOWED_ORIGIN?.trim();
+  const localOrigin = new Set(["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173", "http://127.0.0.1:4173"]);
+  if ((configuredOrigin && origin === configuredOrigin) || (!configuredOrigin && localOrigin.has(origin))) return { "Access-Control-Allow-Origin": origin, Vary: "Origin" };
+  return {};
+}
+
+function liveProviderConfigured(): boolean {
+  const provider = (process.env.INFERENCE_PROVIDER ?? "openai").toLowerCase();
+  return provider === "gemini" ? Boolean(process.env.GEMINI_API_KEY) : provider === "openai" ? Boolean(process.env.OPENAI_API_KEY) : false;
 }
 
 function sendEvent(response: ServerResponse, event: InvestigationEvent) {
@@ -70,7 +99,12 @@ const server = createServer(async (request, response) => {
   const requestUrl = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
 
   if (request.method === "OPTIONS") {
-    response.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type" });
+    const headers = corsHeaders(request);
+    if (request.headers.origin && !headers["Access-Control-Allow-Origin"]) {
+      json(response, 403, { error: "This origin is not allowed." });
+      return;
+    }
+    response.writeHead(204, { ...headers, "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" });
     response.end();
     return;
   }
@@ -81,18 +115,43 @@ const server = createServer(async (request, response) => {
   }
 
   if (request.method === "POST" && requestUrl.pathname === "/api/investigations") {
+    let releaseAdmission: () => void = () => undefined;
     try {
       const body = await requestBody(request) as { dataset?: unknown };
       if (!isDataset(body.dataset)) {
         json(response, 400, { error: "A valid active dataset is required." });
         return;
       }
+      const liveInference = process.env.MOCK_INFERENCE !== "true";
+      if (liveInference && !liveProviderConfigured()) {
+        json(response, 503, { error: "Live inference is not configured for the selected provider. Configure its server-side API key or enable offline mode explicitly." }, { "Retry-After": "60" });
+        return;
+      }
+      const decision = admission.tryAdmit(liveInference);
+      if (!decision.allowed) {
+        json(response, decision.status, { error: decision.message, code: decision.reason, retryAfterSeconds: decision.retryAfterSeconds }, { "Retry-After": String(decision.retryAfterSeconds) });
+        return;
+      }
+      let released = false;
+      releaseAdmission = () => {
+        if (released) return;
+        released = true;
+        admission.release();
+      };
       const run = createInvestigationRun(body.dataset);
       runs.set(run.id, run);
+      let removeTerminalListener: () => void = () => undefined;
+      removeTerminalListener = run.addListener((event) => {
+        if (!terminalEventTypes.has(event.type)) return;
+        releaseAdmission();
+        removeTerminalListener();
+        scheduleRunCleanup(runs, run.id, run, retentionMinutes * 60_000);
+      });
       run.start();
       json(response, 202, { investigationId: run.id });
       return;
     } catch (error) {
+      releaseAdmission();
       json(response, 400, { error: error instanceof Error ? error.message : "Invalid JSON request" });
       return;
     }
@@ -105,7 +164,7 @@ const server = createServer(async (request, response) => {
       json(response, 404, { error: "Investigation not found." });
       return;
     }
-    response.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "Access-Control-Allow-Origin": "*", "X-Accel-Buffering": "no" });
+    response.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", ...corsHeaders(request), "X-Accel-Buffering": "no" });
     // Keep browser and reverse-proxy connections alive while Gemini requests wait in the limiter.
     const heartbeat = setInterval(() => {
       if (!response.writableEnded) response.write(`: heartbeat ${Date.now()}\n\n`);
@@ -146,8 +205,8 @@ server.requestTimeout = 0;
 server.timeout = 0;
 server.keepAliveTimeout = 0;
 
-server.listen(port, () => {
-  console.log(`QSR Financial-Loss Investigator server listening on http://localhost:${port}`);
+server.listen(port, host, () => {
+  console.log(`QSR Financial-Loss Investigator server listening on http://${host}:${port}`);
   const provider = process.env.INFERENCE_PROVIDER || "openai";
   const model = provider === "gemini" ? process.env.GEMINI_MODEL || "gemini-3.5-flash-lite" : process.env.MOZAIK_MODEL || "gpt-5.4-mini";
   console.log(`Inference mode: ${process.env.MOCK_INFERENCE === "true" ? "offline mock" : `${provider} via Mozaik (${model})`}`);

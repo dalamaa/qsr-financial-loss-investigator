@@ -9,7 +9,8 @@
     "start": "tsx server/index.ts",
     "preview": "vite preview",
     "test:calculations": "tsx server/calculations.test.ts",
-    "test:inference": "tsx server/inference-retry.test.ts"
+    "test:inference": "tsx server/inference-retry.test.ts",
+    "test:protection": "tsx server/resource-protection.test.ts"
   },
   "dependencies": {
     "@mozaik-ai/core": "6.0.0",

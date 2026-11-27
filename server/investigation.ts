@@ -25,7 +25,7 @@ import type {
 const MOZAIK_VERSION = "6.0.0";
 const DEFAULT_OPENAI_MODEL = "gpt-5.4-mini";
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
-const DEFAULT_GEMINI_RPM_LIMIT = 3;
+const DEFAULT_GEMINI_RPM_LIMIT = 12;
 
 type InferenceProvider = "openai" | "gemini";
 
@@ -598,6 +598,7 @@ interface InvestigationRunState {
 export interface InvestigationRun {
   readonly id: string;
   readonly events: InvestigationEvent[];
+  isActive(): boolean;
   start(): void;
   addListener(listener: (event: InvestigationEvent) => void): () => void;
 }
@@ -1150,6 +1151,8 @@ export function createInvestigationRun(dataset: Dataset): InvestigationRun {
         const requiredKey = configuration.provider === "gemini" ? process.env.GEMINI_API_KEY : process.env.OPENAI_API_KEY;
         if (!requiredKey) {
           const keyName = configuration.provider === "gemini" ? "GEMINI_API_KEY" : "OPENAI_API_KEY";
+          state.failed = true;
+          state.finished = true;
           emit({ type: "investigation.error", message: `${keyName} is not configured for ${configuration.provider} inference. Set it in .env, choose another explicit provider, or run with MOCK_INFERENCE=true for the offline Mozaik demonstration.` });
           return;
         }
@@ -1195,6 +1198,8 @@ export function createInvestigationRun(dataset: Dataset): InvestigationRun {
         }
       });
     } catch (error) {
+      state.failed = true;
+      state.finished = true;
       emit({ type: "investigation.error", message: error instanceof Error ? error.message : String(error) });
     }
   }
@@ -1202,6 +1207,7 @@ export function createInvestigationRun(dataset: Dataset): InvestigationRun {
   return {
     id,
     events,
+    isActive() { return !state.failed && !state.finished; },
     start() { void start(); },
     addListener(listener) { listeners.add(listener); return () => listeners.delete(listener); },
   };
