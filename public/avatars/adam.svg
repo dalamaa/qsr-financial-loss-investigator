@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Adam avatar</title>
+  <desc id="desc">Illustrated head-and-shoulders portrait of Adam with dark hair and glasses.</desc>
+  <rect width="128" height="128" rx="28" fill="#e5f6ef"/>
+  <path d="M20 128c3-24 18-36 44-36s41 12 44 36" fill="#238a6d"/>
+  <path d="M40 90c4-7 13-12 24-12s20 5 24 12c-6 9-14 13-24 13S46 99 40 90Z" fill="#b86f4b"/>
+  <path d="M38 50c1-20 13-32 29-32 17 0 29 13 28 33-5-7-10-11-17-12-5 5-14 8-25 8-5 0-10 2-15 6Z" fill="#25222a"/>
+  <path d="M41 53c0-14 10-25 23-25 14 0 24 10 24 25v16c0 13-11 23-24 23S40 82 40 69V53Z" fill="#b86f4b"/>
+  <path d="M40 54c5-5 8-12 10-20 7 6 16 9 27 7 5 0 10 3 13 7-5 2-9 5-12 9-10-1-19-6-26-13-2 5-6 9-12 13v-3Z" fill="#25222a"/>
+  <path d="M39 58c-4 2-6 8-5 14 1 5 4 8 8 8V59l-3-1Zm48 1v21c4 0 7-3 8-8 1-6-1-12-5-14l-3 1Z" fill="#b86f4b"/>
+  <rect x="47" y="61" width="14" height="11" rx="4" fill="none" stroke="#25222a" stroke-width="2"/><rect x="67" y="61" width="14" height="11" rx="4" fill="none" stroke="#25222a" stroke-width="2"/><path d="M61 65h6" stroke="#25222a" stroke-width="2"/>
+  <circle cx="55" cy="67" r="1.8" fill="#25222a"/><circle cx="74" cy="67" r="1.8" fill="#25222a"/>
+  <path d="M61 78c4 2 8 2 12 0" fill="none" stroke="#6e3d39" stroke-width="2" stroke-linecap="round"/>
+  <path d="M46 96c6 8 13 12 18 12s12-4 18-12l-4-6c-4 4-9 6-14 6s-10-2-14-6l-4 6Z" fill="#fff" opacity=".92"/>
+</svg>

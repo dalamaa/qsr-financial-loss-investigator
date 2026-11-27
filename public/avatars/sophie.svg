@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Sophie avatar</title>
+  <desc id="desc">Illustrated head-and-shoulders portrait of Sophie with a short bob haircut.</desc>
+  <rect width="128" height="128" rx="28" fill="#e8efff"/>
+  <path d="M24 128c2-23 17-36 40-36s38 13 40 36" fill="#315fe8"/>
+  <path d="M41 89c5-8 13-12 23-12s18 4 23 12c-6 8-14 12-23 12S47 97 41 89Z" fill="#f6c6a9"/>
+  <path d="M36 51c0-20 13-34 29-34 19 0 30 15 28 37-3-7-8-12-16-14-8 8-20 12-35 11l-5 12c-2-4-2-8-1-12Z" fill="#342c39"/>
+  <path d="M42 53c0-14 9-25 22-25 14 0 24 10 24 25v15c0 13-11 23-24 23S42 81 42 68V53Z" fill="#f6c6a9"/>
+  <path d="M39 54c5-5 9-13 10-22 6 5 14 8 26 8 5 0 10-1 14-3 1 6 2 12 1 18-7-4-12-10-15-16-8 9-19 14-36 15Z" fill="#342c39"/>
+  <path d="M42 58c-4 2-6 8-5 14 1 5 4 8 8 8V59l-3-1Zm43 1v21c4 0 7-3 8-8 1-6-1-12-5-14l-3 1Z" fill="#f6c6a9"/>
+  <path d="M52 63c2-2 5-2 7 0M70 63c2-2 5-2 7 0" fill="none" stroke="#342c39" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="57" cy="67" r="2" fill="#342c39"/><circle cx="75" cy="67" r="2" fill="#342c39"/>
+  <path d="M61 78c4 3 8 3 12 0" fill="none" stroke="#bd6b66" stroke-width="2" stroke-linecap="round"/>
+  <path d="M46 96c6 8 13 12 18 12s12-4 18-12l-4-6c-4 4-9 6-14 6s-10-2-14-6l-4 6Z" fill="#fff" opacity=".9"/>
+</svg>
